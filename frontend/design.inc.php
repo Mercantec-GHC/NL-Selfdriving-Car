@@ -15,7 +15,7 @@ function page($current_page, $valid_pages){
 
 
 function head() {
-	$doc = new \TRP\MintMarkup\Document('TRP Solutions', lang: 'da');
+	$doc = new \TRP\MintMarkup\Document('Formula', lang: 'da');
 	$doc->meta('viewport', 'width=device-width, initial-scale=1.0');
 
 	// Favicon: Standard
@@ -25,7 +25,7 @@ function head() {
 	$doc->link(__ROOT__ .'/assets/img/logo/icon114x114.png', 'apple-touch-icon')->at(['type' => 'image/png', 'sizes' => '114x114']);
 
 	// Favicon: Android “Add to Home Screen”
-	$doc->meta('application-name', 'TRP Solutions');
+	$doc->meta('application-name', 'Formula');
 	
 	// Favicon: Windows Tile
 	$doc->meta('msapplication-TileColor', '#047bb1');
