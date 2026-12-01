@@ -1,0 +1,20 @@
+networks:
+  dokploy-network:
+    external: true
+    name: dokploy-network
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    networks:
+      - dokploy-network
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.formula-web.rule: "Host(`${FORMULA_HOST:-formula.mercantec.tech}`)"
+      traefik.http.routers.formula-web.entrypoints: web
+      traefik.http.routers.formula-web.service: formula-web
+      traefik.http.services.formula-web.loadbalancer.server.port: "80"
+    restart: unless-stopped
