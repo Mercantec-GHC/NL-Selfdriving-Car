@@ -13,7 +13,7 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
-      traefik.http.routers.formula-web.rule: "Host(`${FORMULA_HOST:-formula.mercantec.tech}`)"
+      traefik.http.routers.formula-web.rule: "Host(`${FORMULA_FRONTEND_HOST:-formula.mercantec.tech}`)"
       traefik.http.routers.formula-web.entrypoints: web
       traefik.http.routers.formula-web.service: formula-web
       traefik.http.services.formula-web.loadbalancer.server.port: "80"
