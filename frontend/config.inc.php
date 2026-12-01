@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-define('__ROOT__','');
+define('__ROOT__','/');
 
 define('DBHOST','127.0.0.1');
 define('DBUSER','pmadmin');
