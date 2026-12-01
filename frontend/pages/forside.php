@@ -12,7 +12,7 @@ $copy->p('The browser sends your commands to the on-board Arduino through the ca
 
 $facts = $copy->el('ul', ['class' => 'grid grid-cols-1 sm:grid-cols-3 gap-3']);
 foreach ([
-	['Arduino on-board', 'Receives commands and controls the car'],
+	['Arduino', 'Receives commands and controls the car'],
 	['WiFi connection', 'Sends steering commands'],
 	['Remote controls', 'Works on phone, tablet and desktop'],
 ] as [$title, $description]) {

@@ -5,7 +5,7 @@
   const movementLog = document.getElementById('movement-log');
 
   // Change this address to the IP address assigned to the Arduino.
-  const arduinoIp = window.FORMULA_ARDUINO_IP || '192.168.0.100';
+  const arduinoIp = window.FORMULA_ARDUINO_IP || '192.168.1.140';
   const wsUrl = `ws://${arduinoIp}:81`;
   const storageKey = 'formula-movement-log';
 
