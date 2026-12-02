@@ -2,6 +2,7 @@
 #include <UnoR4WiFi_WebServer.h>
 #include "secrets.h"
 #include "Arduino_LED_Matrix.h"
+#include "sensorManager.h"
 
 // Prototypes
 void connectWifi();
@@ -83,6 +84,13 @@ void loop() {
     stopMotors();
     isMoving = false;
     Serial.println("⚠️ Fail-safe triggered: stopping motors.");
+  }
+
+  float d = SensorManager::readDistanceCm();
+  if (d < 0) Serial.println("Out of range");
+  else {
+    Serial.print(d, 1);
+    Serial.println(" cm");
   }
 
   if (WiFi.status() != WL_CONNECTED) {
