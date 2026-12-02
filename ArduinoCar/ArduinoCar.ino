@@ -20,6 +20,8 @@ WebSocketServer wss{WS_PORT};
 #define IN3 9
 #define IN4 10
 
+int motorSpeed = 128; // Default speed 50%
+
 // --- Fail-Safe & Debug Variables ---
 unsigned long lastCommandTime = 0;
 const unsigned long TIMEOUT_MS = 500;
@@ -147,33 +149,47 @@ void webSocketEvent(WebSocket &ws, const WebSocket::DataType dataType, const cha
 
 // --- Command parsing (adjust the strings to whatever your client sends) ---
 void handleCommand(WebSocket &ws, const String &cmd) {
-  const int SPEED = 255; // 0-255
+  if (cmd.length() == 0) return;
+
+  if (cmd.startsWith("V:")) {
+    motorSpeed = constrain(cmd.substring(2).toInt(), 0, 255);
+
+    Serial.print("Motor speed set to: ");
+    Serial.println(motorSpeed);
+
+    return;
+  }
+
   switch (cmd[0]) {
     case 'F':
-      matrix.loadFrame(forward);
-      moveForward(SPEED);
+      moveForward(motorSpeed);
       break;
+
     case 'B':
-      matrix.loadFrame(backwards);
-      moveBackward(SPEED);
+      moveBackward(motorSpeed);
       break;
+
     case 'L':
-      matrix.loadFrame(left);
-      turnLeft(SPEED);
+      turnLeft(motorSpeed);
       break;
+
     case 'R':
-      matrix.loadFrame(right);
-      turnRight(SPEED);
+      turnRight(motorSpeed);
       break;
+
     case 'S':
-      matrix.loadFrame(stop);
       stopMotors();
       isMoving = false;
       return;
+
     default:
       Serial.println("Unknown command");
       return;
   }
+
+  lastCommandTime = millis();
+  isMoving = true;
+}
 
   // Refresh the fail-safe timer so loop() doesn't stop the motors
   lastCommandTime = millis();
