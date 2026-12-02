@@ -3,6 +3,8 @@
   const lastCommand = document.getElementById('last-cmd');
   const connection = document.getElementById('conn-badge');
   const movementLog = document.getElementById('movement-log');
+  const speedSlider = document.getElementById('speed-slider');
+  const speedValue = document.getElementById('speed-value');
 
   // Change this address to the IP address assigned to the Arduino.
   const arduinoIp = window.FORMULA_ARDUINO_IP || '192.168.1.140';
@@ -109,11 +111,27 @@
 	  return;
 	}
 
+socket.addEventListener('open', () => {
+    isConnecting = false;
+
+    activeCommand = null;
+    socket.send('S');
+
+    setConnectionState('connected', 'Connected to the car');
+    statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
+
+    setSpeed();
+
 	socket.addEventListener('open', () => {
-	  isConnecting = false;
-	  setConnectionState('connected', 'Connected to the car');
-	  statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
-	});
+    isConnecting = false;
+
+    setConnectionState('connected', 'Connected to the car');
+
+    statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
+
+    setSpeed();
+});
+});
 
 	socket.addEventListener('close', () => {
 	  stopMovement();
@@ -144,47 +162,60 @@
 	addMovement(command);
   };
 
-  let movementInterval = null;
+  const setSpeed = () => {
+    if (!speedSlider || !speedValue) return;
+
+    const percentage = Number(speedSlider.value);
+    const pwm = Math.round(percentage * 255 / 100);
+
+    speedValue.textContent = `${percentage}%`;
+
+    if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(`V:${pwm}`);
+    }
+  };
+
   let activeCommand = null;
 
-  const startMovement = (command) => {
-	if (activeCommand === command) return;
+const startMovement = (command) => {
+    if (!commands[command]) return;
 
-	clearInterval(movementInterval);
+    if (command === 'STOP') {
+        stopMovement();
+        return;
+    }
 
-	if (command === 'STOP') {
-		stopMovement();
-		return;
-	}
+    if (socket?.readyState !== WebSocket.OPEN) return;
 
-	if (socket?.readyState !== WebSocket.OPEN) return;
+    activeCommand = command;
+};
 
-	activeCommand = command;
+const stopMovement = () => {
 
-	sendCommand(command);
+    activeCommand = null;
 
-	movementInterval = setInterval(() => {
-		if (socket?.readyState === WebSocket.OPEN) {
-			socket.send(commands[command]);
-		} else {
-			stopMovement();
-		}
-	}, 100);
-  }
-
-  const stopMovement = () => {
-	clearInterval(movementInterval);
-	movementInterval = null;
-	activeCommand = null;
-
-	document.querySelectorAll('[data-command]').forEach((button) => {
-		button.classList.remove('pressed');
-	});
+    document.querySelectorAll('[data-command]').forEach(button => {
+        button.classList.remove('pressed');
+    });
 
 	if (socket?.readyState === WebSocket.OPEN) {
 		sendCommand('STOP');
 	}
 };
+
+setInterval(() => {
+    if (!activeCommand) return;
+
+    if (socket?.readyState !== WebSocket.OPEN) {
+        stopMovement();
+        return;
+    }
+
+    // Do not add more movement commands if data is still queued
+    if (socket.bufferedAmount > 0) return;
+
+    socket.send(commands[activeCommand]);
+}, 100);
 
 	document.querySelectorAll('[data-command]').forEach((button) => {
 		button.style.touchAction = 'none';
@@ -248,7 +279,7 @@ document.addEventListener('keyup', (event) => {
   });
 
   window.addEventListener('beforeunload', () => socket?.close());
-
+  speedSlider?.addEventListener('input', setSpeed);
   drawMovements(readMovements());
   connect();
 })();
