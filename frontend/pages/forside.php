@@ -10,6 +10,7 @@ $copy->h1('Formula');
 $copy->p('Connect to the car and press the buttons to control how it drives.');
 $copy->p('The browser sends your commands to the on-board Arduino through the car’s WiFi connection.');
 
+
 $facts = $copy->el('ul', ['class' => 'grid grid-cols-1 sm:grid-cols-3 gap-3']);
 foreach ([
 	['Arduino', 'Receives commands and controls the car'],

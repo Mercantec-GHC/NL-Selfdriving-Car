@@ -116,6 +116,7 @@
 	});
 
 	socket.addEventListener('close', () => {
+	  stopMovement();
 	  isConnecting = false;
 	  setConnectionState('disconnected', 'Disconnected from the car');
 	  statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket disconnected`;
@@ -143,17 +144,71 @@
 	addMovement(command);
   };
 
-  document.querySelectorAll('[data-command]').forEach((button) => {
-	button.addEventListener('pointerdown', (event) => {
-	  event.preventDefault();
-	  button.classList.add('pressed');
-	  sendCommand(button.dataset.command);
+  let movementInterval = null;
+  let activeCommand = null;
+
+  const startMovement = (command) => {
+	if (activeCommand === command) return;
+
+	clearInterval(movementInterval);
+
+	if (command === 'STOP') {
+		stopMovement();
+		return;
+	}
+
+	if (socket?.readyState !== WebSocket.OPEN) return;
+
+	activeCommand = command;
+
+	sendCommand(command);
+
+	movementInterval = setInterval(() => {
+		if (socket?.readyState === WebSocket.OPEN) {
+			socket.send(commands[command]);
+		} else {
+			stopMovement();
+		}
+	}, 100);
+  }
+
+  const stopMovement = () => {
+	clearInterval(movementInterval);
+	movementInterval = null;
+	activeCommand = null;
+
+	document.querySelectorAll('[data-command]').forEach((button) => {
+		button.classList.remove('pressed');
 	});
 
-	['pointerup', 'pointercancel', 'pointerleave'].forEach((eventName) => {
-	  button.addEventListener(eventName, () => button.classList.remove('pressed'));
+	if (socket?.readyState === WebSocket.OPEN) {
+		sendCommand('STOP');
+	}
+};
+
+	document.querySelectorAll('[data-command]').forEach((button) => {
+		button.style.touchAction = 'none';
+
+		button.addEventListener('pointerdown', (event) => {
+			if (!event.isPrimary || event.button !== 0) return;
+
+			event.preventDefault();
+			button.setPointerCapture(event.pointerId);
+
+			startMovement(button.dataset.command);
+			button.classList.add('pressed');
+		});
+
+		['pointerup', 'pointercancel', 'lostpointercapture'].forEach(eventName => {
+			button.addEventListener(eventName, () => {
+				if (activeCommand === button.dataset.command) {
+					stopMovement();
+				}
+
+				button.classList.remove('pressed');
+			});
+		});
 	});
-  });
 
   const keys = {
 	ArrowUp: 'FORWARD',
@@ -163,11 +218,33 @@
 	' ': 'STOP',
   };
 
-  document.addEventListener('keydown', (event) => {
-	const command = keys[event.key];
-	if (!command || event.repeat) return;
-	event.preventDefault();
-	sendCommand(command);
+document.addEventListener('keydown', (event) => {
+    const command = keys[event.key];
+    if (!command) return;
+
+    event.preventDefault();
+    if (event.repeat) return;
+
+    startMovement(command);
+});
+
+document.addEventListener('keyup', (event) => {
+    const command = keys[event.key];
+    if (!command) return;
+
+    event.preventDefault();
+
+    if (activeCommand === command) {
+        stopMovement();
+    }
+});
+
+  window.addEventListener('blur', stopMovement);
+
+	document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        stopMovement();
+    }
   });
 
   window.addEventListener('beforeunload', () => socket?.close());
