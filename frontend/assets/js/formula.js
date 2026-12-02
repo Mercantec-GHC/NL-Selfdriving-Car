@@ -121,16 +121,6 @@ socket.addEventListener('open', () => {
     statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
 
     setSpeed();
-
-	socket.addEventListener('open', () => {
-    isConnecting = false;
-
-    setConnectionState('connected', 'Connected to the car');
-
-    statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
-
-    setSpeed();
-});
 });
 
 	socket.addEventListener('close', () => {
@@ -250,6 +240,7 @@ setInterval(() => {
   };
 
 document.addEventListener('keydown', (event) => {
+	if (event.target === speedSlider) return;
     const command = keys[event.key];
     if (!command) return;
 
@@ -260,6 +251,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 document.addEventListener('keyup', (event) => {
+	if (event.target === speedSlider) return;
     const command = keys[event.key];
     if (!command) return;
 
