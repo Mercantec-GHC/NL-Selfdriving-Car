@@ -191,11 +191,6 @@ void handleCommand(WebSocket &ws, const String &cmd) {
   isMoving = true;
 }
 
-  // Refresh the fail-safe timer so loop() doesn't stop the motors
-  lastCommandTime = millis();
-  isMoving = true;
-}
-
 // --- Motor Functions ---
 void moveForward(int speed) {
   digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(EN1, speed);
