@@ -31,6 +31,10 @@ services:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
 
+      # Cloudflare Tunnel forwards to the HTTP entrypoint after terminating TLS.
+      traefik.http.routers.formula-ws-tunnel.rule: "Host(`${FORMULA_BACKEND_HOST:-ws-formula.mercantec.tech}`)"
+      traefik.http.routers.formula-ws-tunnel.entrypoints: web
+      traefik.http.routers.formula-ws-tunnel.service: formula-backend
       traefik.http.routers.formula-ws.rule: "Host(`${FORMULA_BACKEND_HOST:-ws-formula.mercantec.tech}`)"
       traefik.http.routers.formula-ws.entrypoints: websecure
       traefik.http.routers.formula-ws.tls: "true"
