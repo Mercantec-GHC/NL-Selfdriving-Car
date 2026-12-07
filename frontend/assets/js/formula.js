@@ -124,11 +124,21 @@
             activeCommand = null;
             socket.send('S');
 
-            setConnectionState('connected', 'Connected to the car');
+            setConnectionState('connecting', 'Checking Arduino connection...');
             statusFeed.textContent = `> [${new Date().toLocaleTimeString('en-GB')}] WebSocket connected`;
 
             setSpeed();
         });
+
+		socket.addEventListener('message', (event) => {
+			if (event.data === '__arduino:online') {
+				setConnectionState('connected', 'Arduino connected');
+			}
+		
+			if (event.data === '__arduino:offline') {
+				setConnectionState('disconnected', 'Arduino disconnected');
+			}
+		});
 
         socket.addEventListener('close', () => {
             stopMovement();

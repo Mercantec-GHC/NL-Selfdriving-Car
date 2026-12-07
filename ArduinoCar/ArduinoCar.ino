@@ -50,6 +50,7 @@ unsigned long lastCommandTime = 0;
 const unsigned long TIMEOUT_MS = 500;
 bool isMoving = false;
 bool wasConnected = false; // Keeps track of connection state to stop spam
+bool announcedOnline = false;
 
 // --- Matrix ---
 ArduinoLEDMatrix matrix;
@@ -108,10 +109,20 @@ void setup() {
 
 void loop() {
   if (!wsClient.connected()) {
+    announcedOnline = false;
+
     Serial.println("Connecting to Node.js server...");
     wsClient.begin(endpoint);
     delay(1000);
     return;
+  }
+
+  if (!announcedOnline) {
+    wsClient.beginMessage(TYPE_TEXT);
+    wsClient.print("__client:arduino");
+    wsClient.endMessage();
+
+    announcedOnline = true;
   }
 
   int messageSize = wsClient.parseMessage();
