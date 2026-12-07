@@ -1271,3 +1271,17 @@ nav button svg {
     }
   }
 }
+
+#formula-extra-pad {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.formula-extra-btn {
+  flex: 1 1 8rem;
+  padding: 1rem;
+  touch-action: none;
+}
+.formula-extra-btn.pressed {
+  transform: scale(0.97);
+}
