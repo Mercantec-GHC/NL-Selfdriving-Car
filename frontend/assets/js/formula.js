@@ -7,8 +7,9 @@
     const speedValue = document.getElementById('speed-value');
 
     // Change this address to the IP address assigned to the Arduino.
-    const arduinoIp = window.FORMULA_ARDUINO_IP || '192.168.1.140';
-    const wsUrl = `ws://${arduinoIp}:81`;
+    // const arduinoIp = window.FORMULA_ARDUINO_IP || 'wss://ws-formula.mercantec.tech';
+    // const wsUrl = `ws://${arduinoIp}:81`;
+	const wsUrl = `wss://ws-formula.mercantec.tech`;
     const storageKey = 'formula-movement-log';
 
     // The labels are used by the website; the values are sent to the Arduino.

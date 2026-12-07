@@ -16,7 +16,6 @@ wss.on('connection', (ws) => {
   
   // Send a welcome message to the client
   ws.send('Welcome to the WebSocket server!');
-  ws.send('Url = ws://localhost' + PORT);
 
   // Message event handler
   ws.on('message', (message) => {
