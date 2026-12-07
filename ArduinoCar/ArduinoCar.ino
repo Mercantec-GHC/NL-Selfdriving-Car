@@ -83,12 +83,12 @@ void setup() {
   connectWifi();
 
   wss.onConnection([](WebSocket &ws) {
-	Serial.println("New WebSocket connection");
+		Serial.println("New WebSocket connection");
 
-	ws.onMessage(webSocketEvent);
+		ws.onMessage(webSocketEvent);
 
-	const char welcome[] = "Connected to Arduino!";
-	ws.send(WebSocket::DataType::TEXT, welcome, strlen(welcome));
+		const char welcome[] = "Connected to Arduino!";
+		ws.send(WebSocket::DataType::TEXT, welcome, strlen(welcome));
   });
 
   wss.begin();
@@ -100,14 +100,14 @@ void setup() {
   // Gyro (I2C on SDA/SCL)
   Wire.begin();
   if (mpu.begin()) {
-	mpuOk = true;
-	mpu.setGyroRange(MPU6050_RANGE_500_DEG);
-	mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
-	delay(500);
-	calibrateGyro();   // keep the car still during power-up
-	Serial.println("MPU6050 ready");
+		mpuOk = true;
+		mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+		mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
+		delay(500);
+		calibrateGyro();   // keep the car still during power-up
+		Serial.println("MPU6050 ready");
   } else {
-	Serial.println("MPU6050 NOT found - check wiring. Turn commands disabled.");
+		Serial.println("MPU6050 NOT found - check wiring. Turn commands disabled.");
   }
 }
 
@@ -115,9 +115,9 @@ void loop() {
   wss.listen();
 
   if (isMoving && (millis() - lastCommandTime > TIMEOUT_MS)) {
-	stopMotors();
-	isMoving = false;
-	Serial.println("⚠️ Fail-safe triggered: stopping motors.");
+		stopMotors();
+		isMoving = false;
+		Serial.println("⚠️ Fail-safe triggered: stopping motors.");
   }
 
   float d = SensorManager::readDistanceCm();
@@ -125,7 +125,7 @@ void loop() {
   Serial.println(" cm");
 
   if (WiFi.status() != WL_CONNECTED) {
-	connectWifi();
+		connectWifi();
   }
 
   delay(10);
@@ -140,14 +140,14 @@ void connectWifi() {
   Serial.println(WIFI_SSID);
 
   while (WiFi.begin(WIFI_SSID, WIFI_PASS) != WL_CONNECTED) {
-	Serial.println("Retrying...");
-	delay(5000);
+		Serial.println("Retrying...");
+		delay(5000);
   }
 
   // Since we can connect to the WIFI before we get assigned an IP, we wait until we
   while (WiFi.localIP() == IPAddress(0, 0, 0, 0)) {
-	Serial.println("Waiting for DHCP response");
-	delay(500);
+		Serial.println("Waiting for DHCP response");
+		delay(500);
   }
 
   Serial.println("Connected!");
@@ -189,24 +189,24 @@ void handleCommand(WebSocket &ws, const String &cmd) {
   if (cmd.length() == 0) return;
 
   if (cmd.startsWith("V:")) {
-	motorSpeed = constrain(cmd.substring(2).toInt(), 0, 255);
+		motorSpeed = constrain(cmd.substring(2).toInt(), 0, 255);
 
-	Serial.print("Motor speed set to: ");
-	Serial.println(motorSpeed);
+		Serial.print("Motor speed set to: ");
+		Serial.println(motorSpeed);
 
-	return;
+		return;
   }
 
 	// --- New: gyro-controlled turns ---
   if (cmd == "TL") { turnDegrees(ws, true, 90.0);  return; }
   if (cmd == "TR") { turnDegrees(ws, false, 90.0); return; }
   if (cmd == "C")  {
-	stopMotors();
-	isMoving = false;
-	calibrateGyro();
-	const char ok[] = "Gyro calibrated";
-	// ws.send(WebSocket::DataType::TEXT, ok, strlen(ok));
-	return;
+		stopMotors();
+		isMoving = false;
+		calibrateGyro();
+		const char ok[] = "Gyro calibrated";
+		// ws.send(WebSocket::DataType::TEXT, ok, strlen(ok));
+		return;
   }
 
   switch (cmd[0]) {
@@ -238,16 +238,16 @@ void handleCommand(WebSocket &ws, const String &cmd) {
 // --- Gyro helpers ---
 void calibrateGyro() {
   if (!mpuOk) {
-	Serial.println("mpu not set");
-	return;
+		Serial.println("mpu not set");
+		return;
   }
   const int N = 500;
   float sum = 0;
   for (int i = 0; i < N; i++) {
-	sensors_event_t a, g, t;
-	mpu.getEvent(&a, &g, &t);
-	sum += g.gyro.z;
-	delay(3);
+		sensors_event_t a, g, t;
+		mpu.getEvent(&a, &g, &t);
+		sum += g.gyro.z;
+		delay(3);
   }
   gyroBiasZ = sum / N;
   Serial.println("Gyro calibrated");
@@ -257,9 +257,9 @@ void calibrateGyro() {
 // Blocking: takes ~1-2 s, commands arriving meanwhile are handled afterwards.
 void turnDegrees(WebSocket &ws, bool leftTurn, float target) {
   if (!mpuOk) {
-	const char err[] = "Turn failed: no gyro";
-	ws.send(WebSocket::DataType::TEXT, err, strlen(err));
-	return;
+		const char err[] = "Turn failed: no gyro";
+		ws.send(WebSocket::DataType::TEXT, err, strlen(err));
+		return;
   }
 
   float yaw = 0;            // degrees, positive = counterclockwise (left)
@@ -269,29 +269,29 @@ void turnDegrees(WebSocket &ws, bool leftTurn, float target) {
   unsigned long start = millis();
 
   while (progress < target - TURN_COAST_DEG && millis() - start < TURN_TIMEOUT_MS) {
-	sensors_event_t a, g, t;
-	mpu.getEvent(&a, &g, &t);
+		sensors_event_t a, g, t;
+		mpu.getEvent(&a, &g, &t);
 
-	unsigned long now = micros();
-	float dt = (now - last) / 1e6;
-	last = now;
+		unsigned long now = micros();
+		float dt = (now - last) / 1e6;
+		last = now;
 
-	float rate = (g.gyro.z - gyroBiasZ) * 180.0 / PI * YAW_SIGN;  // deg/s
-	yaw += rate * dt;
-	progress = leftTurn ? yaw : -yaw;
+		float rate = (g.gyro.z - gyroBiasZ) * 180.0 / PI * YAW_SIGN;  // deg/s
+		yaw += rate * dt;
+		progress = leftTurn ? yaw : -yaw;
 
-	// Wrong direction safeguard (e.g. YAW_SIGN or motor wiring is flipped)
-	if (millis() - start > 500 && progress < -20) {
-	  aborted = true;
-	  break;
-	}
+		// Wrong direction safeguard (e.g. YAW_SIGN or motor wiring is flipped)
+		if (millis() - start > 500 && progress < -20) {
+			aborted = true;
+			break;
+		}
 
-	// Fast at first, slower as we near the target
-	float remaining = target - progress;
-	int speed = constrain((int)(TURN_MIN_SPEED + remaining * 2.0), TURN_MIN_SPEED, TURN_MAX_SPEED);
+		// Fast at first, slower as we near the target
+		float remaining = target - progress;
+		int speed = constrain((int)(TURN_MIN_SPEED + remaining * 2.0), TURN_MIN_SPEED, TURN_MAX_SPEED);
 
-	if (leftTurn) turnLeft(speed);
-	else          turnRight(speed);
+		if (leftTurn) turnLeft(speed);
+		else          turnRight(speed);
   }
 
   stopMotors();
@@ -300,10 +300,10 @@ void turnDegrees(WebSocket &ws, bool leftTurn, float target) {
 
   char buf[64];
   if (aborted) {
-	snprintf(buf, sizeof(buf), "Turn aborted: wrong direction");
+		snprintf(buf, sizeof(buf), "Turn aborted: wrong direction");
   } else {
-	delay(150);  // let the car settle, then report the final angle
-	snprintf(buf, sizeof(buf), "Turn done: %d deg", (int)progress);
+		delay(150);  // let the car settle, then report the final angle
+		snprintf(buf, sizeof(buf), "Turn done: %d deg", (int)progress);
   }
   Serial.println(buf);
   // ws.send(WebSocket::DataType::TEXT, buf, strlen(buf));
