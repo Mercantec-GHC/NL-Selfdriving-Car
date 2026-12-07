@@ -78,6 +78,7 @@ IPAddress dns(192, 168, 1, 1);
 void setup() {
   Serial.begin(9600);
   matrix.begin();
+  SensorManager::start();
 
   connectWifi();
 
@@ -120,11 +121,8 @@ void loop() {
   }
 
   float d = SensorManager::readDistanceCm();
-  if (d < 0) Serial.println("Out of range");
-  else {
-    Serial.print(d, 1);
-    Serial.println(" cm");
-  }
+  Serial.print(d, 1);
+  Serial.println(" cm");
 
   if (WiFi.status() != WL_CONNECTED) {
     connectWifi();
