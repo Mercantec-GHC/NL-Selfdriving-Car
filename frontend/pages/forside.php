@@ -62,6 +62,36 @@ $middleRow->el('button', [
 	'aria-label' => 'Right',
 ])->el('span', ['aria-hidden' => 'true'])->te('▸');
 
+$extra = $section->el('section', ['id' => 'extra-section', 'class' => 'formula-card']);
+$extra->h2('Special moves');
+$extra->p('Turn on the spot or calibrate the car.');
+
+$extraPad = $extra->el('div', ['id' => 'formula-extra-pad']);
+
+$extraPad->el('button', [
+    'id' => 'btn-turn-left',
+    'type' => 'button',
+    'class' => 'formula-extra-btn',
+    'data-command' => 'TURN_LEFT',
+    'aria-label' => 'Turn left',
+])->te('↺ Turn left');
+
+$extraPad->el('button', [
+    'id' => 'btn-calibrate',
+    'type' => 'button',
+    'class' => 'formula-extra-btn',
+    'data-action' => 'CALIBRATE',
+    'aria-label' => 'Calibrate',
+])->te('Calibrate');
+
+$extraPad->el('button', [
+    'id' => 'btn-turn-right',
+    'type' => 'button',
+    'class' => 'formula-extra-btn',
+    'data-command' => 'TURN_RIGHT',
+    'aria-label' => 'Turn right',
+])->te('Turn right ↻');
+
 $bottomRow = $pad->el('div', ['id' => 'formula-pad-bottom']);
 $bottomRow->el('button', [
 	'id' => 'btn-down',
