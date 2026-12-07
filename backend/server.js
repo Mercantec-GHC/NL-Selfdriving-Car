@@ -1,16 +1,29 @@
+const http = require("http");
 const WebSocket = require("ws");
 
 const PORT = Number(process.env.PORT || 3000);
 
-const wss = new WebSocket.Server({
-  port: PORT,
-  host: "0.0.0.0",
-});
-
 const clients = new Set();
 let arduino = null;
 
-console.log(`WebSocket server is running on port ${PORT}`);
+// Almindelig HTTP-request
+const httpServer = http.createServer((req, res) => {
+  console.log(`[HTTP] ${req.method} ${req.url}`);
+
+  res.writeHead(426, {
+	"Content-Type": "text/plain",
+	"Upgrade": "websocket",
+  });
+
+  res.end("Upgrade Required\n");
+});
+
+// WebSocket-server oven på HTTP-serveren
+const wss = new WebSocket.Server({
+  server: httpServer,
+});
+
+console.log(`HTTP/WebSocket server is starting on port ${PORT}`);
 
 function sendToBrowsers(message) {
   for (const client of clients) {
@@ -96,4 +109,8 @@ const heartbeatTimer = setInterval(() => {
 
 wss.on("close", () => {
   clearInterval(heartbeatTimer);
+});
+
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`HTTP/WebSocket server is running on port ${PORT}`);
 });
