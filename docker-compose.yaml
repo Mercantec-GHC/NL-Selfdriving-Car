@@ -18,3 +18,22 @@ services:
       traefik.http.routers.formula-web.service: formula-web
       traefik.http.services.formula-web.loadbalancer.server.port: "80"
     restart: unless-stopped
+
+  formula_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      PORT: "3000"
+    networks:
+      - dokploy-network
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+
+      traefik.http.routers.formula-ws.rule: "Host(`${FORMULA_BACKEND_HOST:-ws-formula.mercantec.tech}`)"
+      traefik.http.routers.formula-ws.entrypoints: websecure
+      traefik.http.routers.formula-ws.tls: "true"
+      traefik.http.routers.formula-ws.service: formula-backend
+      traefik.http.services.formula-backend.loadbalancer.server.port: "3000"
+    restart: unless-stopped
