@@ -213,8 +213,14 @@ void handleCommand(WebSocket &ws, const String &cmd) {
 
   switch (cmd[0]) {
     case 'F':
+      moveForward(motorSpeed);
+      break;
     case 'B':
+      moveBackward(motorSpeed);
+      break;
     case 'L':
+      turnLeft(motorSpeed);
+      break;
     case 'R':
       turnRight(motorSpeed);
       break;
