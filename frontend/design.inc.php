@@ -40,6 +40,7 @@ function head() {
 
 	// CSS
 	$doc->stylesheet(__ROOT__.'/assets/css/styles.css');
+	$doc->stylesheet(__ROOT__.'/assets/css/speed-control.css');
 	
 	// JS
 	$doc->script(__ROOT__.'/assets/js/alpinejs.min.js')->at(['defer']);

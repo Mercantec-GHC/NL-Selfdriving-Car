@@ -1,5 +1,8 @@
 #include <WiFiS3.h>
 #include <UnoR4WiFi_WebServer.h>
+#include <Wire.h>
+#include <Adafruit_MPU6050.h>
+#include <Adafruit_Sensor.h>
 #include "secrets.h"
 #include "Arduino_LED_Matrix.h"
 
@@ -8,7 +11,10 @@ void connectWifi();
 void webSocketEvent(WebSocket &, const WebSocket::DataType, const char *, uint16_t);
 void moveForward(int);
 void handleCommand(WebSocket &, const String &);
+void turnDegrees(WebSocket &, bool, float);
+void calibrateGyro();
 
+// Websocket
 constexpr uint16_t WS_PORT = 81;
 WebSocketServer wss{WS_PORT};
 
@@ -19,6 +25,20 @@ WebSocketServer wss{WS_PORT};
 #define EN2 6
 #define IN3 9
 #define IN4 10
+
+int motorSpeed = 128; // Default speed 50%
+
+// --- Gyro ---
+Adafruit_MPU6050 mpu;
+bool mpuOk = false;
+float gyroBiasZ = 0;
+
+// --- Turn tuning (adjust these while testing) ---
+const float YAW_SIGN        = 1.0;   // flip to -1.0 if the sensor's Z points down
+const int   TURN_MAX_SPEED  = 200;   // PWM during the fast part of the turn
+const int   TURN_MIN_SPEED  = 90;    // lowest PWM that still moves the car
+const float TURN_COAST_DEG  = 4.0;   // stop this many degrees early (car coasts)
+const unsigned long TURN_TIMEOUT_MS = 4000;
 
 // --- Fail-Safe & Debug Variables ---
 unsigned long lastCommandTime = 0;
@@ -74,6 +94,19 @@ void setup() {
   pinMode(EN1, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
   pinMode(EN2, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
   stopMotors();
+
+  // Gyro (I2C on SDA/SCL)
+  Wire.begin();
+  if (mpu.begin()) {
+    mpuOk = true;
+    mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+    mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
+    delay(500);
+    calibrateGyro();   // keep the car still during power-up
+    Serial.println("MPU6050 ready");
+  } else {
+    Serial.println("MPU6050 NOT found - check wiring. Turn commands disabled.");
+  }
 }
 
 void loop() {
@@ -147,37 +180,132 @@ void webSocketEvent(WebSocket &ws, const WebSocket::DataType dataType, const cha
 
 // --- Command parsing (adjust the strings to whatever your client sends) ---
 void handleCommand(WebSocket &ws, const String &cmd) {
-  const int SPEED = 255; // 0-255
+  if (cmd.length() == 0) return;
+
+  if (cmd.startsWith("V:")) {
+    motorSpeed = constrain(cmd.substring(2).toInt(), 0, 255);
+
+    Serial.print("Motor speed set to: ");
+    Serial.println(motorSpeed);
+
+    return;
+  }
+
+    // --- New: gyro-controlled turns ---
+  if (cmd == "TL") { turnDegrees(ws, true, 90.0);  return; }
+  if (cmd == "TR") { turnDegrees(ws, false, 90.0); return; }
+  if (cmd == "C")  {
+    stopMotors();
+    isMoving = false;
+    calibrateGyro();
+    const char ok[] = "Gyro calibrated";
+    // ws.send(WebSocket::DataType::TEXT, ok, strlen(ok));
+    return;
+  }
+
   switch (cmd[0]) {
     case 'F':
-      matrix.loadFrame(forward);
-      moveForward(SPEED);
+      moveForward(motorSpeed);
       break;
+
     case 'B':
-      matrix.loadFrame(backwards);
-      moveBackward(SPEED);
+      moveBackward(motorSpeed);
       break;
+
     case 'L':
-      matrix.loadFrame(left);
-      turnLeft(SPEED);
+      turnLeft(motorSpeed);
       break;
+
     case 'R':
-      matrix.loadFrame(right);
-      turnRight(SPEED);
+      turnRight(motorSpeed);
       break;
+
     case 'S':
-      matrix.loadFrame(stop);
       stopMotors();
       isMoving = false;
       return;
+
     default:
       Serial.println("Unknown command");
       return;
   }
 
-  // Refresh the fail-safe timer so loop() doesn't stop the motors
   lastCommandTime = millis();
   isMoving = true;
+}
+
+// --- Gyro helpers ---
+void calibrateGyro() {
+  if (!mpuOk) {
+    Serial.println("mpu not set");
+    return;
+  }
+  const int N = 500;
+  float sum = 0;
+  for (int i = 0; i < N; i++) {
+    sensors_event_t a, g, t;
+    mpu.getEvent(&a, &g, &t);
+    sum += g.gyro.z;
+    delay(3);
+  }
+  gyroBiasZ = sum / N;
+  Serial.println("Gyro calibrated");
+}
+
+// Turns the car by 'target' degrees. leftTurn=true -> left, false -> right.
+// Blocking: takes ~1-2 s, commands arriving meanwhile are handled afterwards.
+void turnDegrees(WebSocket &ws, bool leftTurn, float target) {
+  if (!mpuOk) {
+    const char err[] = "Turn failed: no gyro";
+    ws.send(WebSocket::DataType::TEXT, err, strlen(err));
+    return;
+  }
+
+  float yaw = 0;            // degrees, positive = counterclockwise (left)
+  float progress = 0;       // degrees turned in the requested direction
+  bool aborted = false;
+  unsigned long last = micros();
+  unsigned long start = millis();
+
+  while (progress < target - TURN_COAST_DEG && millis() - start < TURN_TIMEOUT_MS) {
+    sensors_event_t a, g, t;
+    mpu.getEvent(&a, &g, &t);
+
+    unsigned long now = micros();
+    float dt = (now - last) / 1e6;
+    last = now;
+
+    float rate = (g.gyro.z - gyroBiasZ) * 180.0 / PI * YAW_SIGN;  // deg/s
+    yaw += rate * dt;
+    progress = leftTurn ? yaw : -yaw;
+
+    // Wrong direction safeguard (e.g. YAW_SIGN or motor wiring is flipped)
+    if (millis() - start > 500 && progress < -20) {
+      aborted = true;
+      break;
+    }
+
+    // Fast at first, slower as we near the target
+    float remaining = target - progress;
+    int speed = constrain((int)(TURN_MIN_SPEED + remaining * 2.0), TURN_MIN_SPEED, TURN_MAX_SPEED);
+
+    if (leftTurn) turnLeft(speed);
+    else          turnRight(speed);
+  }
+
+  stopMotors();
+  isMoving = false;
+  lastCommandTime = millis();
+
+  char buf[64];
+  if (aborted) {
+    snprintf(buf, sizeof(buf), "Turn aborted: wrong direction");
+  } else {
+    delay(150);  // let the car settle, then report the final angle
+    snprintf(buf, sizeof(buf), "Turn done: %d deg", (int)progress);
+  }
+  Serial.println(buf);
+  // ws.send(WebSocket::DataType::TEXT, buf, strlen(buf));
 }
 
 // --- Motor Functions ---

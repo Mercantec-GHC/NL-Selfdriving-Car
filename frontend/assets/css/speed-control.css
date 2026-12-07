@@ -1,0 +1,42 @@
+.formula-speed-control {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 400px;
+    margin: 24px auto;
+    padding: 20px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 12px;
+}
+
+.formula-speed-control label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+}
+
+#speed-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #e63946;
+}
+
+#speed-slider {
+    width: 100%;
+    height: 8px;
+    cursor: pointer;
+    accent-color: #e63946;
+    border-radius: 8px;
+}
+
+#speed-slider:hover {
+    accent-color: #ff5263;
+}
+
+.formula-speed-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    opacity: 0.7;
+}

@@ -70,6 +70,35 @@ $bottomRow->el('button', [
 	'aria-label' => 'Reverse',
 ])->el('span', ['aria-hidden' => 'true'])->te('▾');
 
+$speedControl = $controller->el('div', [
+    'class' => 'formula-speed-control',
+]);
+
+$speedLabel = $speedControl->el('label', [
+    'for' => 'speed-slider',
+]);
+
+$speedLabel->el('span')->te('Speed: ');
+$speedLabel->el('strong', [
+    'id' => 'speed-value',
+])->te('50%');
+
+$speedControl->el('input', [
+    'type' => 'range',
+    'id' => 'speed-slider',
+    'min' => '0',
+    'max' => '100',
+    'step' => '1',
+    'value' => '50',
+]);
+
+$speedRange = $speedControl->el('div', [
+    'class' => 'formula-speed-range',
+]);
+
+$speedRange->el('span')->te('0%');
+$speedRange->el('span')->te('100%');
+
 $log = $controller->el('div', ['class' => 'formula-log']);
 $log->el('strong')->te('LOGS');
 $log->el('span', ['id' => 'status-feed'])->te('> [System] Waiting for a WebSocket connection');
