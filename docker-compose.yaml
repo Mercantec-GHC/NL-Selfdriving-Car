@@ -30,7 +30,6 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
-
       traefik.http.routers.formula-ws.rule: "Host(`${FORMULA_BACKEND_HOST:-ws-formula.mercantec.tech}`)"
       traefik.http.routers.formula-ws.entrypoints: websecure
       traefik.http.routers.formula-ws.tls: "true"

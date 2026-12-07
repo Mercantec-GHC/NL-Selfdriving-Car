@@ -1,5 +1,5 @@
 #include <WiFiS3.h>
-#include <UnoR4WiFi_WebServer.h>
+#include <ArduinoHttpClient.h>
 #include <Wire.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
@@ -8,15 +8,19 @@
 
 // Prototypes
 void connectWifi();
-void webSocketEvent(WebSocket &, const WebSocket::DataType, const char *, uint16_t);
 void moveForward(int);
-void handleCommand(WebSocket &, const String &);
-void turnDegrees(WebSocket &, bool, float);
+void handleCommand(const String &);
+void turnDegrees(bool, float);
 void calibrateGyro();
 
 // Websocket
-constexpr uint16_t WS_PORT = 81;
-WebSocketServer wss{WS_PORT};
+WiFiClient wifiClient;
+
+char serverAddress[] = "192.168.1.174";
+const int serverPort = 3000;
+char endpoint[] = "/";
+
+WebSocketClient wsClient(wifiClient, serverAddress, serverPort);
 
 // --- Motor Pins ---
 #define EN1 5
@@ -80,16 +84,8 @@ void setup() {
 
   connectWifi();
 
-  wss.onConnection([](WebSocket &ws) {
-    Serial.println("New WebSocket connection");
-
-    ws.onMessage(webSocketEvent);
-
-    const char welcome[] = "Connected to Arduino!";
-    ws.send(WebSocket::DataType::TEXT, welcome, strlen(welcome));
-  });
-
-  wss.begin();
+  wsClient.begin(endpoint);
+  Serial.println("Connecting to Node.js WebSocket server...");
 
   pinMode(EN1, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
   pinMode(EN2, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
@@ -110,7 +106,24 @@ void setup() {
 }
 
 void loop() {
-  wss.listen();
+  if (!wsClient.connected()) {
+    Serial.println("Connecting to Node.js server...");
+    wsClient.begin(endpoint);
+    delay(1000);
+    return;
+  }
+
+  int messageSize = wsClient.parseMessage();
+
+  if (messageSize > 0) {
+    String command = wsClient.readString();
+    command.trim();
+
+    Serial.print("Received from Node.js: ");
+    Serial.println(command);
+
+    handleCommand(command);
+  }
 
   if (isMoving && (millis() - lastCommandTime > TIMEOUT_MS)) {
     stopMotors();
@@ -150,36 +163,8 @@ void connectWifi() {
   matrix.loadFrame(hasWifi);
 }
 
-// --- WebSocket Event Handler ---
-void webSocketEvent(WebSocket &ws, const WebSocket::DataType dataType, const char *message, uint16_t length) {
-  switch (dataType) {
-    case WebSocket::DataType::TEXT:{
-      // Copy using the length, since the buffer may not be null-terminated
-      String msg;
-      msg.reserve(length);
-      for (uint16_t i = 0; i < length; i++) msg += message[i];
-      msg.trim();
-
-      Serial.print("Text: ");
-      Serial.println(msg);
-
-      handleCommand(ws, msg);
-      break;
-    }
-    case WebSocket::DataType::BINARY: {
-      Serial.print("Binary message, ");
-      Serial.print(length);
-      Serial.println(" bytes (ignored)");
-      break;
-    }
-    default:
-      Serial.println("Unknown WebSocket data type");
-      break;
-  }
-}
-
 // --- Command parsing (adjust the strings to whatever your client sends) ---
-void handleCommand(WebSocket &ws, const String &cmd) {
+void handleCommand(const String &cmd) {
   if (cmd.length() == 0) return;
 
   if (cmd.startsWith("V:")) {
@@ -192,14 +177,13 @@ void handleCommand(WebSocket &ws, const String &cmd) {
   }
 
     // --- New: gyro-controlled turns ---
-  if (cmd == "TL") { turnDegrees(ws, true, 90.0);  return; }
-  if (cmd == "TR") { turnDegrees(ws, false, 90.0); return; }
+  if (cmd == "TL") { turnDegrees(true, 90.0);  return; }
+  if (cmd == "TR") { turnDegrees(false, 90.0); return; }
   if (cmd == "C")  {
     stopMotors();
     isMoving = false;
     calibrateGyro();
     const char ok[] = "Gyro calibrated";
-    // ws.send(WebSocket::DataType::TEXT, ok, strlen(ok));
     return;
   }
 
@@ -254,10 +238,9 @@ void calibrateGyro() {
 
 // Turns the car by 'target' degrees. leftTurn=true -> left, false -> right.
 // Blocking: takes ~1-2 s, commands arriving meanwhile are handled afterwards.
-void turnDegrees(WebSocket &ws, bool leftTurn, float target) {
+void turnDegrees(bool leftTurn, float target) {
   if (!mpuOk) {
     const char err[] = "Turn failed: no gyro";
-    ws.send(WebSocket::DataType::TEXT, err, strlen(err));
     return;
   }
 
