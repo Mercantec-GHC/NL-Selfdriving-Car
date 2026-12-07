@@ -1,7 +1,7 @@
 #pragma once
 
-const int TRIG_PIN = 0;
-const int ECHO_PIN = 1;
+const int TRIG_PIN = 0; // Should be a green wire
+const int ECHO_PIN = 1; // Should be a blue wire
 const float SPEED_OF_SOUND_CM_PR_US = 0.0343f;
 
 namespace SensorManager {
