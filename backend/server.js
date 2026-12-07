@@ -1,6 +1,7 @@
 const WebSocket = require("ws");
 
 const PORT = Number(process.env.PORT || 3000);
+
 const wss = new WebSocket.Server({
   port: PORT,
   host: "0.0.0.0",
@@ -22,13 +23,19 @@ function sendToBrowsers(message) {
   }
 }
 
+function heartbeat() {
+  this.isAlive = true;
+}
+
 wss.on("connection", (ws) => {
   clients.add(ws);
+  ws.isAlive = true;
+  ws.on("pong", heartbeat);
+
   console.log(`New client connected. Clients: ${clients.size}`);
 
   ws.send("Welcome to the WebSocket server!");
 
-  // Fortæl den nye browser den aktuelle Arduino-status
   if (arduino && arduino.readyState === WebSocket.OPEN) {
 	ws.send("__arduino:online");
   } else {
@@ -37,6 +44,7 @@ wss.on("connection", (ws) => {
 
   ws.on("message", (message) => {
 	const text = message.toString();
+
 	console.log(`Received: ${text}`);
 
 	if (text === "__client:arduino") {
@@ -67,4 +75,25 @@ wss.on("connection", (ws) => {
 
 	console.log(`Client disconnected. Clients: ${clients.size}`);
   });
+
+  ws.on("error", (error) => {
+	console.error("WebSocket error:", error.message);
+  });
+});
+
+// Kontrollér forbindelser hvert 5. sekund
+const heartbeatTimer = setInterval(() => {
+  for (const ws of wss.clients) {
+	if (ws.isAlive === false) {
+	  ws.terminate();
+	  continue;
+	}
+
+	ws.isAlive = false;
+	ws.ping();
+  }
+}, 5000);
+
+wss.on("close", () => {
+  clearInterval(heartbeatTimer);
 });
