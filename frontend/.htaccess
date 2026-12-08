@@ -3,5 +3,4 @@ Options -MultiViews +FollowSymLinks
 RewriteEngine on
 RewriteCond %{HTTPS} !=on
 
-RewriteRule script/file/?$ script/file.php [L]
 RewriteRule ^([A-Za-z_0-9]+)/?$ index.php?page=$1 [L]
