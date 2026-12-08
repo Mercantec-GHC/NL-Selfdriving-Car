@@ -245,18 +245,23 @@ void handleCommand(const String &cmd) {
   switch (cmd[0]) {
 	case 'F':
 	  moveForward(motorSpeed);
+    matrix.loadFrame(forward);
 	  break;
 	case 'B':
 	  moveBackward(motorSpeed);
+    matrix.loadFrame(backwards);
 	  break;
 	case 'L':
 	  turnLeft(motorSpeed);
+    matrix.loadFrame(left);
 	  break;
 	case 'R':
 	  turnRight(motorSpeed);
+    matrix.loadFrame(right);
 	  break;
 	case 'S':
 	  stopMotors();
+    matrix.loadFrame(stop);
 	  isMoving = false;
 	  return;
 	default:
