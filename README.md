@@ -5,8 +5,8 @@ Andreas, Mark, Faas og Daphne
 
 ---
 
-[Video 1:](https://youtu.be/7DRUCuxiqNM​)
-[Video 2:](https://youtu.be/5h2hIQse6Ro)
+[Video 1](https://youtu.be/7DRUCuxiqNM​)
+[Video 2](https://youtu.be/5h2hIQse6Ro)
 
 ---
 
