@@ -5,9 +5,9 @@ Andreas, Mark, Faas og Daphne
 
 ---
 
-[![Formula 1 group project car](https://youtube.com)](https://youtu.be/7DRUCuxiqNM)
+[![Formula 1 group project car](https://i.ytimg.com/vi/7DRUCuxiqNM/hq720.jpg)](https://youtu.be/7DRUCuxiqNM)
 
-[![Arduino car](https://youtube.com)](https://youtu.be/5h2hIQse6Ro)
+[![Arduino car](https://i.ytimg.com/vi/5h2hIQse6Ro/hq720.jpg)](https://youtu.be/5h2hIQse6Ro)
 
 ---
 
